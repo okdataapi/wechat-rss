@@ -153,7 +153,7 @@ def update_account(ok: Okdata, name: str, ident: Optional[str], entry: Dict[str,
 
 
 def charge_note(err: ApiError) -> str:
-    return "不扣费" if err.charged is False else "可能已扣费：请求到达了数据源，或上一次请求还在处理"
+    return "未计费" if err.charged is False else "是否计费未知"
 
 
 # --- output -------------------------------------------------------------------------------------

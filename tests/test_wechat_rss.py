@@ -169,7 +169,7 @@ class FeedTest(Base):
         code, log = self.run_rss()
         self.assertEqual(code, 1)
         self.assertEqual(self.calls("/articles/list"), 1)
-        self.assertIn("不扣费", log)
+        self.assertIn("未计费", log)
 
     def test_one_failing_account_does_not_block_the_others(self) -> None:
         self.write_accounts("坏号 = gh_bad\n测试号 = gh_x\n")
