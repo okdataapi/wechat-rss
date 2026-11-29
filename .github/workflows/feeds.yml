@@ -1,0 +1,44 @@
+name: feeds
+
+on:
+  schedule:
+    - cron: "17 0,12 * * *"   # 08:17 and 20:17 Beijing time
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [accounts.txt]      # a new account shows up without waiting for the schedule
+
+permissions:
+  contents: write
+
+concurrency: feeds
+
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update the feeds
+        env:
+          OKDATA_API_KEY: ${{ secrets.OKDATA_API_KEY }}
+          FULL_TEXT: ${{ vars.FULL_TEXT || '0' }}
+          KEEP: ${{ vars.KEEP || '50' }}
+          BUDGET: ${{ vars.BUDGET || '1' }}
+          FEED_BASE_URL: ${{ vars.FEED_BASE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+        run: |
+          if [ -z "$OKDATA_API_KEY" ]; then
+            echo "::notice::Add an OKDATA_API_KEY repository secret to start updating the feeds."
+            exit 0
+          fi
+          python wechat_rss.py
+      - name: Commit the feeds
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in docs state.json; do [ -e "$f" ] && git add "$f"; done
+          git diff --cached --quiet || git commit -m "feeds: update $(date -u +%FT%H:%MZ)"
+          git push
